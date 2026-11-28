@@ -1,5 +1,5 @@
 // Offline shell. Cache-first: after the first load the app never needs the network.
-const VERSION = 'achilles-1.3.0';
+const VERSION = 'achilles-1.4.0';
 const FILES = [
   './',
   './assets/fonts/Jersey15.woff2',
@@ -36,6 +36,7 @@ const FILES = [
   './js/store/db.js',
   './js/ui/common.js',
   './js/ui/eat.js',
+  './js/ui/fx.js',
   './js/ui/history.js',
   './js/ui/mobility.js',
   './js/ui/pillars.js',

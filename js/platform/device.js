@@ -43,6 +43,19 @@ export function bell(tone) {
     strike(0, f0, 0.26, 0.22); strike(0.27, f0, 0.26, 0.22); strike(0.54, f0, 0.28, 1.25);
   } catch (e) {}
 }
+// Short rising run of square-wave notes for the end-of-workout scene.
+export function fanfare() {
+  try {
+    if (!ctx) return;
+    const notes = [[392, 0], [494, 0.11], [587, 0.22], [784, 0.33], [988, 0.5], [1175, 0.5], [784, 0.5]];
+    for (const [f, at] of notes) {
+      const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(), d = at >= 0.5 ? 0.7 : 0.12;
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d + 0.05);
+    }
+  } catch (e) {}
+}
 export function tick() { try { if (ctx) strike(0, 1320, 0.05, 0.08); } catch (e) {} }
 
 // --- keep the screen awake during a session (iOS 18.4+ in Home Screen apps) ---

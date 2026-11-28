@@ -43,6 +43,11 @@ export function nextTarget(rule, hist, inc) {
 }
 
 export function layoffLoad(lastLoad, factor, inc) { return roundDown(lastLoad * factor, inc); }
+// A weight stack that starts off the usual grid (1.25, 3.75, 6.25 ...): the nearest step at or below x, never below the first plate.
+export function gridDown(x, inc, base) {
+  if (x == null || !base) return x;
+  return Math.max(base, Math.round((base + Math.floor((x - base) / inc + 1e-9) * inc) * 1000) / 1000);
+}
 
 // One or two lighter sets before the first working set of a big barbell lift: the empty bar, then about 60%.
 export function warmupSets(load, bar, inc) {
@@ -115,11 +120,12 @@ export function buildSession(template, lib, protocols, sessions, opts) {
         const guess = Math.max(own || 0, other || 0) || def.start || null;
         t = { load: guess };
       } else if (factor < 1) t = { load: layoffLoad(last.load, factor, def.inc) };
+      if (def.base && t.load != null) t = { ...t, load: gridDown(t.load, def.inc, def.base) };
     }
     return {
       ex: it.ex, variant: it.variant || '', name: def.name, rule: def.rule, equip: def.equip, inc: def.inc || 2.5,
       sets: stages ? stages.length : it.sets, reps: it.reps || 0, top: !stages && it.top > it.reps ? it.top : 0, optional: !!it.optional, stages,
-      linkedToNext: !!it.linkedToNext, rest: def.rest, trans: def.trans,
+      linkedToNext: !!it.linkedToNext, rest: def.rest, trans: def.trans, base: def.base || 0, calm: !!def.calm,
       target: { load: t.load ?? null, ext: t.ext || 0 }, suggestAdd: !!t.suggestAdd, first,
       last: last_ ? { date: last_.date, load: last_.load, ext: last_.ext, reps: last_.reps } : null,
       pending: null, logged: [], skipped: false, note: '',

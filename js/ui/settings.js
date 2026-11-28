@@ -4,7 +4,9 @@ import { S, settings, setSetting, setKV, exportAll, importData, eraseAll, toCSV,
 import { TEMPLATES } from '../../seed/program.js';
 import { migrateRoutines } from '../program.js';
 import { go } from '../app.js';
-import { bell, unlockAudio, shareFile, BELL_TONES } from '../platform/device.js';
+import { bell, fanfare, unlockAudio, shareFile, BELL_TONES } from '../platform/device.js';
+import { fxPreview, forgeScene } from './fx.js';
+import { stage } from './common.js';
 import { render, toast, applyUpdate, VERSION } from '../app.js';
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
@@ -59,9 +61,20 @@ export function settingsView() {
       h('button', { class: 'btn', onclick: () => { unlockAudio(st.loud); bell(st.bellTone); } }, 'Test the bell'),
       h('div', { class: 'mute small' }, 'The bell and flash need Achilles open on screen. A locked phone stays quiet.')),
 
+    h('div', { class: 'panel' }, h('div', { class: 'label gold' }, 'Hero'),
+      toggle('Offer a power or rage set after a lift made in full', 'bonus'), toggle('Scene when a workout is logged', 'scene'),
+      h('div', { class: 'grid2' },
+        h('button', { class: 'btn power', onclick: () => fxPreview('power', stage()) }, 'Test power set'),
+        h('button', { class: 'btn rage', onclick: () => fxPreview('rage', stage()) }, 'Test rage set'),
+        h('button', { class: 'btn', onclick: () => fxPreview('cracks', stage()) }, 'Test muscle cracks'),
+        h('button', { class: 'btn', onclick: () => { unlockAudio(st.loud); const n = stage(); forgeScene({ from: n, to: Math.min(6, n + 1), cracks: 10, kicker: 'TEST · LOWER BODY DAY · LOGGED', title: 'REBUILT STRONGER.',
+          lines: ['LEGS · HAMSTRINGS · GLUTES · QUADS · CALVES · ABS · NECK', 'Torn today. Eat, sleep, and they grow back bigger.'], sound: st.bell ? fanfare : null }); } }, 'Test end scene')),
+      h('div', { class: 'mute small' }, 'He gains a crack for every lift you finish, and heals when the workout is logged.')),
+
     h('div', { class: 'panel' }, h('div', { class: 'label gold' }, 'Session'),
       toggle('Ask "Safeties set?" before the squat', 'safety'), toggle('Pillars during rest', 'pillars'),
       toggle('Warm-up list before the first lift', 'warmup'), toggle('Stretch prompt between lifts', 'stretch'),
+      toggle('Warm-up sets before squat and bench', 'warmsets'),
       h('div', { class: 'stepper sm' }, h('span', { style: 'width:70px' }, 'Sauna'), stepper({ value: st.sauna, step: 1, max: 60, fmt: (x) => `${x} min`, label: 'sauna minutes', onChange: (x) => setSetting('sauna', x) })),
       h('div', { class: 'stepper sm' }, h('span', { style: 'width:70px' }, 'Hammam'), stepper({ value: st.hammam, step: 1, max: 60, fmt: (x) => `${x} min`, label: 'hammam minutes', onChange: (x) => setSetting('hammam', x) }))),
 

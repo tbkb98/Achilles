@@ -32,6 +32,11 @@ img.px { image-rendering: pixelated; display: block; }
 .check .box .ok { margin: 0; }
 .check .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .check.on { border-color: var(--gold); } .check.on .box { border-color: var(--gold); color: var(--gold); }
+.power { color: #7FD0FF; } .rage { color: #FF8A4A; }
+.btn.power { border-color: #4F6FC4; min-height: 64px; } .btn.rage { border-color: #E8632A; min-height: 64px; }
+canvas.px { image-rendering: pixelated; display: block; }
+.scene { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; }
+.scene.white { background: var(--bone); } .scene.white > * { visibility: hidden; }
 .datehead { font-family: var(--px); font-size: 13px; line-height: 1.5; color: var(--bone); text-transform: uppercase; }
 .mute { color: var(--mute); }
 .small { font-size: 18px; }

@@ -26,7 +26,7 @@ function setsText(e) {
   const hold = e.logged.filter((x) => x.holdSec).map((x) => `${x.holdSec} s`).join(', ');
   if (e.rule === RULE.UNW) return `${reps} reps`;
   if (e.rule === RULE.BW) return `${l.ext ? 'BW + ' + kg(l.ext) + ' kg' : 'BW'} × ${reps}`;
-  return `${kg(l.load)} kg × ${reps}` + (hold ? ` · holds ${hold}` : '');
+  return `${kg(l.load)} kg × ${reps}` + (hold ? ` · holds ${hold}` : '') + (e.bonus ? ` · ${e.bonus.kind} set ${kg(e.bonus.load)} × ${e.bonus.reps}` : '');
 }
 
 function editSets(s, e) {

@@ -13,7 +13,7 @@ import { pillarsView } from './ui/pillars.js';
 import { routinesView } from './ui/routines.js';
 import { migrateRoutines } from './program.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 // One ticker at a time: the visible screen registers what must update four times a second.
 let ticker = null;
