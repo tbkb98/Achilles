@@ -6,6 +6,7 @@ import { migrateRoutines } from '../program.js';
 import { go } from '../app.js';
 import { bell, fanfare, unlockAudio, shareFile, BELL_TONES } from '../platform/device.js';
 import { fxPreview, forgeScene } from './fx.js';
+import { isNative } from '../platform/native.js';
 import { stage } from './common.js';
 import { render, toast, applyUpdate, VERSION } from '../app.js';
 
@@ -89,7 +90,7 @@ export function settingsView() {
       h('div', { class: 'mute small' }, 'Nothing leaves this phone unless you export it. ' + (S.persisted === false ? 'iOS has not marked this storage as permanent, so keep a backup.' : ''))),
 
     h('div', { class: 'panel' }, h('div', { class: 'label gold' }, 'About'),
-      h('div', { class: 'mute small' }, `Achilles ${VERSION}. Everything you log stays on this phone.`),
-      S.updateReady && h('button', { class: 'btn on', disabled: busy, onclick: applyUpdate }, busy ? 'Update ready · finish your session first' : 'Update ready · install now'),
-      !S.updateReady && h('button', { class: 'btn', onclick: async () => { try { if (S.swReg) await S.swReg.update(); } catch (e) {} setTimeout(() => { toast(S.updateReady ? 'Update found.' : 'You have the latest version.'); render(); }, 1200); } }, 'Check for an update')));
+      h('div', { class: 'mute small' }, `Achilles ${VERSION}${isNative ? ' in the native app. Updates come with a new build from Xcode' : ''}. Everything you log stays on this phone.`),
+      !isNative && S.updateReady && h('button', { class: 'btn on', disabled: busy, onclick: applyUpdate }, busy ? 'Update ready · finish your session first' : 'Update ready · install now'),
+      !isNative && !S.updateReady && h('button', { class: 'btn', onclick: async () => { try { if (S.swReg) await S.swReg.update(); } catch (e) {} setTimeout(() => { toast(S.updateReady ? 'Update found.' : 'You have the latest version.'); render(); }, 1200); } }, 'Check for an update')));
 }

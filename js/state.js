@@ -1,5 +1,6 @@
 // In-memory copy of the database plus save helpers. Every change is written at once.
 import * as db from './store/db.js';
+import { timerToNative, mirrorSoon } from './platform/native.js';
 
 export const S = { sessions: [], weights: [], recovery: [], days: [], kv: {}, ready: false };
 export const DEFAULTS = {
@@ -18,6 +19,8 @@ export const settings = () => ({ ...DEFAULTS, ...(S.kv.settings || {}) });
 export function setSetting(k, v) { return setKV('settings', { ...(S.kv.settings || {}), [k]: v }); }
 export function setKV(id, value) { S.kv[id] = value; return db.put('kv', { id, value }); }
 
+// native app: refresh the phone's own copy of the data, unless a restore from that copy is still on offer
+const keepCopy = () => { if (!S.nativeCopy) mirrorSoon(exportAll); };
 function upsert(list, obj) { const i = list.findIndex((x) => x.id === obj.id); if (i < 0) list.push(obj); else list[i] = obj; }
 // The running session is also mirrored to localStorage, which writes synchronously: if the app is
 // killed a moment after a tap, before IndexedDB commits, the newest copy still survives (SES-16).
@@ -25,11 +28,11 @@ const MIRROR = 'achilles.active';
 const mirror = (s) => { try { if (s) localStorage.setItem(MIRROR, JSON.stringify(s)); else localStorage.removeItem(MIRROR); } catch (e) {} };
 export function saveSession(s) {
   s.rev = (s.rev || 0) + 1; upsert(S.sessions, s);
-  if (s.status === 'ACTIVE' || s.id === S.kv.activeSessionId) mirror(s);
+  if (s.status === 'ACTIVE' || s.id === S.kv.activeSessionId) { mirror(s); timerToNative(s); }
   return db.put('sessions', s);
 }
-export function deleteSession(id) { S.sessions = S.sessions.filter((s) => s.id !== id); mirror(null); return db.del('sessions', id); }
-export function closeSession() { mirror(null); return setKV('activeSessionId', null); }
+export function deleteSession(id) { S.sessions = S.sessions.filter((s) => s.id !== id); mirror(null); timerToNative(null); keepCopy(); return db.del('sessions', id); }
+export function closeSession() { mirror(null); timerToNative(null); keepCopy(); return setKV('activeSessionId', null); }
 function recoverMirror() {
   let m = null; try { m = JSON.parse(localStorage.getItem(MIRROR) || 'null'); } catch (e) {}
   if (!m || !m.id) return;
@@ -37,11 +40,11 @@ function recoverMirror() {
   if (!have || (have.rev || 0) < (m.rev || 0)) { upsert(S.sessions, m); db.put('sessions', m); }
   if (m.status === 'ACTIVE' && S.kv.activeSessionId !== m.id) setKV('activeSessionId', m.id);
 }
-export function saveWeight(w) { upsert(S.weights, w); return db.put('bodyweights', w); }
-export function saveRecovery(r) { upsert(S.recovery, r); return db.put('recovery', r); }
+export function saveWeight(w) { upsert(S.weights, w); keepCopy(); return db.put('bodyweights', w); }
+export function saveRecovery(r) { upsert(S.recovery, r); keepCopy(); return db.put('recovery', r); }
 export function deleteRecovery(id) { S.recovery = S.recovery.filter((r) => r.id !== id); return db.del('recovery', id); }
 export function deleteWeight(id) { S.weights = S.weights.filter((w) => w.id !== id); return db.del('bodyweights', id); }
-export function saveDay(d) { upsert(S.days, d); return db.put('days', d); }
+export function saveDay(d) { upsert(S.days, d); keepCopy(); return db.put('days', d); }
 
 export const activeSession = () => S.sessions.find((s) => s.id === S.kv.activeSessionId) || null;
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));

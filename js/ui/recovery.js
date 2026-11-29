@@ -1,11 +1,12 @@
 // Recovery: sauna and hammam minutes (edited to what was really done), an optional timer that
 // records actual time, and stretching check-offs (SPA-01..04).
 import { h, stepper, ok, clock } from '../dom.js';
-import { S, settings, saveRecovery, deleteRecovery, setKV, activeSession } from '../state.js';
+import { S, settings, saveRecovery, deleteRecovery, setKV, activeSession, today } from '../state.js';
+import { spaToNative, onNative } from '../platform/native.js';
 import { bell, flash, haptic, unlockAudio } from '../platform/device.js';
 import { MORNING, EVENING } from '../../seed/mobility.js';
 import { mobilitySheet, dailyFour } from './mobility.js';
-import { render, go, setTicker } from '../app.js';
+import { render, go, setTicker, toast } from '../app.js';
 
 const editing = new Set();
 const of = (date, type) => S.recovery.filter((r) => r.date === date && r.type === type);
@@ -19,6 +20,14 @@ export async function writeHeat(date, sauna, hammam, sessionId) {
     if (m > 0) await saveRecovery({ id: `heat-${date}-${type}`, date, type, durationMin: m, sessionId: sessionId || null, loggedAt: new Date().toISOString() });
   }
 }
+
+// Minutes timed on the Apple Watch arrive here. They are added to the day, so a second round counts too.
+onNative('spa', async (m) => {
+  const kind = m.kind === 'HAMMAM' ? 'HAMMAM' : 'SAUNA', min = Math.round(Number(m.minutes) || 0), d = /^\d{4}-\d{2}-\d{2}$/.test(m.date || '') ? m.date : today();
+  if (min <= 0 || min > 240 || !S.ready) return;
+  await writeHeat(d, mins(of(d, 'SAUNA')) + (kind === 'SAUNA' ? min : 0), mins(of(d, 'HAMMAM')) + (kind === 'HAMMAM' ? min : 0));
+  toast(`${kind === 'SAUNA' ? 'Sauna' : 'Hammam'} ${min} min from your watch.`); render();
+});
 
 // Shared by Today and the session summary. Returns the card's children.
 export function spaCard(date, sessionId) {
@@ -41,7 +50,8 @@ export function spaCard(date, sessionId) {
 function startSpa(date, sessionId, v) {
   if (v.sauna + v.hammam <= 0) return;
   unlockAudio(settings().loud);
-  setKV('spaTimer', { date, sessionId: sessionId || null, phase: v.sauna > 0 ? 0 : 1, target: [v.sauna, v.hammam], rec: [0, 0], startedAt: Date.now(), belled: false });
+  const t = { date, sessionId: sessionId || null, phase: v.sauna > 0 ? 0 : 1, target: [v.sauna, v.hammam], rec: [0, 0], startedAt: Date.now(), belled: false };
+  setKV('spaTimer', t); spaToNative(t);
   go('spa');
 }
 const back = () => go(activeSession() ? 'session' : 'today');
@@ -59,12 +69,12 @@ export function spaView() {
     return rem;
   };
   paint();
-  setTicker(() => { if (paint() <= 0 && !t.belled) { t.belled = true; setKV('spaTimer', t); if (st.bell) bell(st.bellTone); if (st.flash) flash(); } });
+  setTicker(() => { if (paint() <= 0 && !t.belled) { t.belled = true; setKV('spaTimer', t); if (st.bell) bell(st.bellTone); if (st.flash) flash(); haptic('done'); } });
   const actual = () => Math.max(1, Math.round((Date.now() - t.startedAt) / 60000));
-  const finish = async () => { await writeHeat(t.date, t.rec[0], t.rec[1], t.sessionId); await setKV('spaTimer', null); back(); };
+  const finish = async () => { spaToNative(null); await writeHeat(t.date, t.rec[0], t.rec[1], t.sessionId); await setKV('spaTimer', null); back(); };
   const next = () => {
     haptic(); t.rec[t.phase] = actual();
-    if (more) { t.phase = 1; t.startedAt = Date.now(); t.belled = false; setKV('spaTimer', t); render(); } else finish();
+    if (more) { t.phase = 1; t.startedAt = Date.now(); t.belled = false; setKV('spaTimer', t); spaToNative(t); render(); } else finish();
   };
   return h('div', { class: 'screen black' },
     h('div', { class: 'row' }, h('span', { class: 'label' }, 'RECOVERY'), h('span', { class: 'label' }, more ? '1 OF 2' : 'LAST ONE')),
@@ -74,7 +84,7 @@ export function spaView() {
       h('button', { class: 'btn gold xl', onclick: next }, more ? 'SAUNA DONE · START HAMMAM' : `${name} DONE · LOG`),
       h('div', { class: 'grid2' },
         more ? h('button', { class: 'btn', onclick: () => { t.rec[0] = actual(); t.rec[1] = 0; finish(); } }, 'Skip the hammam') : h('span', {}),
-        h('button', { class: 'btn', onclick: async () => { await setKV('spaTimer', null); back(); } }, 'Cancel, log nothing'))));
+        h('button', { class: 'btn', onclick: async () => { spaToNative(null); await setKV('spaTimer', null); back(); } }, 'Cancel, log nothing'))));
 }
 
 // Morning and evening mobility: the list opens, one button marks it done (SPA-04).

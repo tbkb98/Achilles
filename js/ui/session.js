@@ -190,7 +190,7 @@ function restView(s, e) {
     if (st.tick && rem <= 10 && rem > 9 && !t.ticked) { t.ticked = true; tick(); }
     if (rem <= 0) {
       s.timer = null; s.restOver = t.endsAt; saveSession(s);
-      if (rem > -3) { if (st.bell) bell(st.bellTone); if (st.flash) flash(); }
+      if (rem > -3) { if (st.bell) bell(st.bellTone); if (st.flash) flash(); haptic('done'); }
       render();
     }
   });

@@ -2,6 +2,7 @@
 import { S, load, activeSession, settings } from './state.js';
 import { h } from './dom.js';
 import { keepAwake, isIOS, isStandalone, unlockAudio } from './platform/device.js';
+import { isNative, tell, onNative, timerToNative } from './platform/native.js';
 import { todayView } from './ui/today.js';
 import { sessionView } from './ui/session.js';
 import { historyView, logView } from './ui/history.js';
@@ -13,7 +14,7 @@ import { pillarsView } from './ui/pillars.js';
 import { routinesView } from './ui/routines.js';
 import { migrateRoutines } from './program.js';
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 
 // One ticker at a time: the visible screen registers what must update four times a second.
 let ticker = null;
@@ -121,4 +122,10 @@ for (const ev of ['touchend', 'click']) document.addEventListener(ev, () => { if
   const a = activeSession();
   if (a && a.status === 'ACTIVE' && !location.hash) history.replaceState(null, '', '#session');
   render();
+  if (isNative) {   // tell the shell we are up: it sends watch minutes it was holding, and its own copy of the data if we have none
+    const st = settings();
+    onNative('mirror', (m) => { if (m.json) { S.nativeCopy = { json: m.json, savedAt: m.savedAt || '' }; render(); } });
+    tell({ t: 'ready', empty: !S.sessions.length && !S.weights.length && !S.kv.settings, sauna: st.sauna, hammam: st.hammam, version: VERSION });
+    timerToNative(a);
+  }
 })();

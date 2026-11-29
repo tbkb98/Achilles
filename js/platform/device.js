@@ -1,4 +1,5 @@
 // Phone features, each one optional: the app must work when any of them is missing.
+import { isNative, tell } from './native.js';
 let ctx = null, lock = null, wantLock = false, hapticLabel = null;
 
 // --- sound: an 8-bit bell made with oscillators, no audio files ---
@@ -62,13 +63,14 @@ export function tick() { try { if (ctx) strike(0, 1320, 0.05, 0.08); } catch (e)
 async function acquire() {
   try { if (wantLock && !lock && navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { lock = null; }
 }
-export function keepAwake(on) { wantLock = on; if (on) acquire(); else if (lock) { lock.release().catch(() => {}); lock = null; } }
+export function keepAwake(on) { tell({ t: 'awake', on: !!on }); wantLock = on; if (on) acquire(); else if (lock) { lock.release().catch(() => {}); lock = null; } }
 document.addEventListener('visibilitychange', acquire);
 
 // --- haptic tick, through Safari's switch control ---
 // Works on iOS 17.4 to 26.4. Apple closed this route in iOS 26.5, so on newer systems the call does nothing;
 // a web app has no other way to reach the Taptic Engine. Kept because it is harmless and still ticks on older phones.
-export function haptic() {
+export function haptic(kind) {
+  if (isNative) return tell({ t: 'haptic', kind: kind || 'tap' });   // the native app has the real thing
   try {
     if (!hapticLabel) {
       hapticLabel = document.createElement('label');
@@ -86,10 +88,11 @@ export function flash() {
   setTimeout(() => f.remove(), 650);
 }
 
-export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const isStandalone = () => isNative || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 export async function shareFile(name, text, type) {
+  if (isNative) { tell({ t: 'share', name, text }); return true; }   // the system share sheet, from the shell
   const file = new File([text], name, { type });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }

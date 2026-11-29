@@ -10,7 +10,9 @@ import { STAGES } from '../engine/forge.js';
 import { recoveryLight, squatStalled } from '../engine/recovery.js';
 import { saveDay } from '../state.js';
 import { unlockAudio, haptic } from '../platform/device.js';
-import { go, render, sheet } from '../app.js';
+import { go, render, sheet, toast } from '../app.js';
+import { importData } from '../state.js';
+import { migrateRoutines } from '../program.js';
 import { hero, stage, targetText, scheme, nameWithVariant } from './common.js';
 import { spaCard, recoveryExtras } from './recovery.js';
 import { plan, dayDoc, targetFor } from './eat.js';
@@ -104,6 +106,14 @@ export function todayView() {
 
   return h('div', { class: 'screen tabbed' },
     h('div', { class: 'datehead' }, new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })),
+    // native app only: the app's storage is empty but the phone still holds a copy of the data
+    S.nativeCopy && !S.sessions.length && h('div', { class: 'panel', style: 'border-color:var(--gold)' },
+      h('div', { class: 'label gold' }, 'A COPY IS KEPT ON THIS IPHONE'),
+      h('div', {}, `The app's storage is empty, but a full copy${S.nativeCopy.savedAt ? ' from ' + S.nativeCopy.savedAt.slice(0, 10) : ''} is on this phone.`),
+      h('button', { class: 'btn gold', onclick: async () => {
+        try { await importData(JSON.parse(S.nativeCopy.json), 'replace'); await migrateRoutines(); S.nativeCopy = null; toast('Restored.'); } catch (e) { toast('That copy could not be read.'); }
+        render();
+      } }, 'RESTORE IT')),
     S.updateReady && h('button', { class: 'btn line-gold', onclick: () => go('settings') }, 'UPDATE READY · OPEN SETTINGS'),
     h('div', { class: 'banner ' + due }, hero(stage(), 96, 'hero-box'),
       h('div', { class: 'stack', style: 'gap:10px;min-width:0' },
